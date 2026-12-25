@@ -1,10 +1,10 @@
-name: Build libqemu-stm32 for Ubuntu 26.04
+name: Build libqemu-stm32 Only
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-stm32-qemu:
+  build-libqemu-stm32:
     runs-on: ubuntu-latest
     container:
       image: ubuntu:26.04
@@ -27,36 +27,33 @@ jobs:
             libfdt-dev \
             libslirp-dev
 
-      - name: Clone PICSimLab QEMU-STM32 repository
+      - name: Clone STM32 QEMU repository
         run: |
-          git clone --depth=1 --branch picsimlab-stm32 https://github.com qemu-stm32
+          git clone --depth=1 --branch picsimlab https://github.com/lcgamboa/qemu_stm32.git qemu-stm32
 
-      - name: Configure and compile libqemu-stm32.so
+      - name: Build libqemu-stm32.so
         working-directory: qemu-stm32
         run: |
-          mkdir -p build
-          cd build
-          ../configure \
-            --target-list=arm-softmmu \
-            --enable-shared-lib \
-            --disable-werror \
-            --disable-docs \
-            --disable-sdl \
-            --disable-gtk \
-            --disable-vnc \
-            --disable-curses \
-            --disable-capstone \
-            --disable-guest-agent
-          make -j$(nproc)
+          ls -la
+          if [ -f "./build_libqemu-stm32.sh" ]; then
+            chmod +x ./build_libqemu-stm32.sh
+            ./build_libqemu-stm32.sh
+          else
+            mkdir -p build
+            cd build
+            ../configure --target-list="arm-softmmu" --disable-werror
+            make -j$(nproc)
+          fi
 
-      - name: Locate and stage compiled library
+      - name: Collect and verify libqemu-stm32.so
         run: |
           mkdir -p output
-          find qemu-stm32/build -name "libqemu-stm32.so*" -exec cp -L {} output/ \;
+          find qemu-stm32 -name "libqemu-stm32.so*" -exec cp -L {} output/ \;
           ls -lh output/
+          test -n "$(ls -A output/)"
 
-      - name: Upload compiled libqemu-stm32.so
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: libqemu-stm32-ubuntu-26.04
+          name: libqemu-stm32
           path: output/libqemu-stm32.so*
