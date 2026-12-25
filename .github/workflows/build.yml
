@@ -1,4 +1,4 @@
-name: Build libqemu-stm32 for Ubuntu 26.04
+.name: Build libqemu-stm32 for Ubuntu 26.04
 
 on:
   workflow_dispatch:
